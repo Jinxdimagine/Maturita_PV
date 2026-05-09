@@ -1,0 +1,306 @@
+Adresování a správa paměti v Javě
+V Javě se o správu paměti stará JVM (Java Virtual Machine), takže programátor nemusí paměť uvolňovat ručně jako například v jazycích C nebo C++. Přesto je důležité rozumět tomu, jak Java paměť funguje, protože špatná práce s objekty může vést například k vysoké spotřebě paměti nebo chybě OutOfMemoryError.
+Paměť v Javě je rozdělena do několika částí:
+Stack Memory
+Heap Memory
+Method Area / Metaspace
+PC Registers
+Native Method Stack
+
+Stack Memory
+Stack je zásobníková paměť fungující principem LIFO (Last In First Out).
+ Každé vlákno (thread) má vlastní stack.
+Na stacku jsou ukládány:
+lokální proměnné metod
+parametry metod
+primitivní datové typy (int, double, boolean…)
+reference na objekty uložené v heapu
+návratové adresy metod (call stack)
+Při zavolání metody se vytvoří nový stack frame, který obsahuje data potřebná pro běh metody. Po ukončení metody se frame odstraní.
+Příklad:
+int x = 5;
+Person p = new Person();
+x je uložen přímo na stacku
+reference p je na stacku
+samotný objekt Person je v heapu
+Nevýhodou stacku je omezená velikost.
+ Například nekonečná rekurze může způsobit:
+StackOverflowError
+
+Heap Memory
+Heap je největší část paměti JVM a ukládají se zde všechny objekty a instance tříd vytvářené během běhu programu, většinou pomocí keywordu new.
+Heap je sdílen mezi všemi vlákny programu.
+Příklad:
+Person p = new Person();
+Objekt Person vznikne v heapu a proměnná p obsahuje referenci na tento objekt.
+Heap se dělí na:
+Young Generation
+Old Generation
+
+Young Generation
+Young Generation obsahuje nově vytvořené objekty a objekty s krátkou životností.
+Dělí se na:
+Eden Space
+Survivor Space S0
+Survivor Space S1
+Eden Space
+Každý nový objekt se nejprve vytvoří zde.
+Survivor Spaces
+Pokud objekt přežije cyklus Garbage Collectoru, přesune se do Survivor Space.
+Objekty se při jednotlivých GC cyklech přesouvají:
+Eden → S0 → S1 → S0 ...
+Tomuto procesu se říká aging (stárnutí objektů).
+Pokud objekt přežije několik cyklů Garbage Collection, přesune se do Old Generation.
+
+Old Generation (Tenured Generation)
+Old Generation obsahuje dlouho žijící objekty, které přežily více Garbage Collection cyklů.
+Například:
+dlouho používané kolekce
+cache
+objekty běžící po celou dobu programu
+Garbage Collection v této části je pomalejší, protože musí kontrolovat větší množství objektů.
+
+Method Area / Metaspace
+Method Area obsahuje metadata JVM potřebná pro běh programu.
+Ukládají se zde:
+informace o třídách
+názvy metod
+konstruktory
+statické proměnné
+konstanty
+binární kód tříd
+informace o implementovaných interfacech
+Od Java 8 se používá Metaspace, který nahradil starší PermGen (Permanent Generation).
+Metaspace nemá pevně daný limit a využívá systémovou paměť.
+
+String Pool
+Součástí Method Area je také String Pool.
+Zde se ukládají String literály, které nejsou vytvářeny pomocí new.
+Příklad:
+String a = "ahoj";
+String b = "ahoj";
+Obě proměnné odkazují na stejný objekt v paměti.
+Naopak:
+String c = new String("ahoj");
+vytvoří nový objekt v heapu.
+String Pool šetří paměť, protože stejné Stringy nejsou vytvářeny vícekrát.
+
+PC Registers
+PC Register (Program Counter Register) uchovává adresu aktuálně prováděné instrukce JVM.
+Pomáhá JVM:
+vykonávat instrukce ve správném pořadí
+vracet se po dokončení metod
+pracovat s výjimkami
+Každé vlákno má vlastní PC Register.
+
+Native Method Stack
+Native Method Stack slouží pro spouštění metod napsaných v jiných jazycích než Java, například v C nebo C++.
+Používá se například při komunikaci JVM s operačním systémem.
+
+Garbage Collector (GC)
+Garbage Collector je mechanismus JVM, který automaticky odstraňuje nepotřebné objekty z heapu.
+Programátor tak nemusí paměť uvolňovat ručně.
+GC běží automaticky na vlastním vlákně.
+
+Dosažitelný a nedosažitelný objekt
+Dosažitelný objekt
+Objekt, na který existuje reference.
+Nedosažitelný objekt
+Objekt, na který již žádná reference neukazuje.
+Příklad:
+Object o = new Object();
+o = null;
+Po nastavení o = null je objekt nedosažitelný a může být odstraněn GC.
+
+Typy Garbage Collection
+Minor GC
+probíhá v Young Generation
+je rychlý
+odstraňuje krátkodobé objekty
+přeživší objekty přesouvá do Survivor Space nebo Old Generation
+Spouští se většinou při zaplnění Eden Space.
+
+Major / Full GC
+probíhá v Old Generation
+je pomalejší
+kontroluje dlouho žijící objekty
+může pozastavit běh programu na delší dobu
+Spouští se při nedostatku paměti ve staré generaci.
+
+Ruční požádání o GC
+Garbage Collector lze JVM pouze doporučit:
+System.gc();
+nebo:
+Runtime.getRuntime().gc();
+Není ale zaručeno, že se GC skutečně okamžitě spustí.
+
+Reference v Javě
+Java nepoužívá klasické pointery jako C++, ale reference.
+Reference je odkaz na objekt uložený v heapu.
+Příklad:
+Person p1 = new Person("Alice", 30);
+Person p2 = p1;
+Obě reference ukazují na stejný objekt.
+p2.age = 31;
+System.out.println(p1.age);
+Výstup bude:
+31
+protože p1 i p2 odkazují na stejný objekt.
+Reference jsou ukládány na stacku, samotné objekty v heapu.
+
+Pointery v C++
+Na rozdíl od Javy používá C++ skutečné pointery (ukazatele).
+Pointer je proměnná, která obsahuje fyzickou adresu místa v paměti, kde je uložen objekt nebo proměnná.
+Díky pointerům může programátor pracovat přímo s pamětí počítače. To je velmi efektivní, ale zároveň nebezpečné, protože špatná práce s pointery může způsobit:
+memory leak
+přístup do neplatné paměti
+pád programu (segmentation fault)
+poškození dat
+
+Vytvoření pointeru
+Pointer se zapisuje pomocí znaku *.
+Příklad:
+int x = 10;
+int* p = &x;
+Co se zde děje
+int x = 10;
+Vytvoří proměnnou x.
+int* p
+Vytvoří pointer p, který může ukazovat na int.
+&x
+Získá adresu proměnné x.
+Pointer p tedy obsahuje adresu proměnné x.
+
+Dereference pointeru
+Pomocí operátoru * lze získat hodnotu uloženou na adrese pointeru.
+#include <iostream>
+using namespace std;
+
+int main() {
+
+   int x = 10;
+   int* p = &x;
+
+   cout << *p << endl;
+
+   return 0;
+}
+Výstup:
+10
+*p znamená:
+„vezmi hodnotu na adrese uložené v pointeru“
+
+Změna hodnoty přes pointer
+Pointer může měnit data přímo v paměti.
+#include <iostream>
+using namespace std;
+
+int main() {
+
+   int x = 10;
+   int* p = &x;
+
+   *p = 20;
+
+   cout << x << endl;
+
+   return 0;
+}
+Výstup:
+20
+Změnila se původní proměnná x, protože pointer ukazuje přímo na její adresu.
+
+Pointer na objekt
+Pointer může ukazovat i na objekt.
+#include <iostream>
+using namespace std;
+
+class Person {
+
+public:
+   string name;
+   int age;
+
+   Person(string n, int a) {
+       name = n;
+       age = a;
+   }
+};
+
+int main() {
+
+   Person* p = new Person("Alice", 25);
+
+   cout << p->name << endl;
+   cout << p->age << endl;
+
+   delete p;
+
+   return 0;
+}
+
+Operátor ->
+Pokud pointer ukazuje na objekt, používá se:
+p->name
+Místo:
+(*p).name
+Operátor -> slouží pro přístup k atributům a metodám objektu přes pointer.
+
+Dynamická alokace paměti
+Klíčové slovo:
+new
+alokuje objekt v heap paměti.
+Příklad:
+Person* p = new Person("Bob", 30);
+Objekt zůstává v paměti, dokud není ručně odstraněn pomocí:
+delete p;
+
+Memory Leak
+Pokud programátor zapomene použít delete, vzniká memory leak.
+Příklad:
+int* p = new int(5);
+Pokud objekt nikdy neuvolníme:
+delete p;
+paměť zůstane zabraná až do ukončení programu.
+V Javě toto řeší Garbage Collector automaticky.
+
+Null Pointer
+Pointer může ukazovat na „nic“.
+int* p = nullptr;
+Takový pointer neukazuje na žádnou platnou adresu.
+Pokus o dereferenci:
+*p
+způsobí chybu programu.
+
+Pointer Arithmetic
+V C++ lze s pointery provádět aritmetiku.
+int arr[3] = {10, 20, 30};
+
+int* p = arr;
+
+cout << *p << endl;
+p++;
+
+cout << *p << endl;
+Výstup:
+10
+20
+Pointer se posune na další prvek pole.
+Tato možnost dává programátorovi velkou kontrolu nad pamětí, ale může být nebezpečná.
+
+Rozdíl mezi Javou a C++
+Java
+používá reference
+programátor nepracuje přímo s adresami
+automatická správa paměti pomocí Garbage Collectoru
+bezpečnější práce s pamětí
+C++
+používá skutečné pointery
+přímý přístup do paměti
+ruční uvolňování paměti (delete)
+vyšší výkon, ale větší riziko chyb
+
+Shrnutí
+Java používá JVM, která automaticky spravuje paměť programu. Paměť je rozdělena na Stack, Heap, Method Area a další části. Objekty se ukládají do heapu a reference na ně do stacku. Nepotřebné objekty automaticky odstraňuje Garbage Collector.
+C++ oproti tomu používá skutečné pointery a umožňuje přímou práci s pamětí. To přináší vyšší výkon a větší kontrolu nad pamětí, ale také vyšší riziko chyb, například memory leaků nebo neplatných ukazatelů.
+
